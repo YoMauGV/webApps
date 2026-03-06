@@ -1,0 +1,122 @@
+#!/bin/bash
+
+BASE="$HOME/.webapps"
+APPS="$HOME/.local/share/applications"
+BROWSER="brave-browser"
+
+mkdir -p "$BASE"
+
+crear_app() {
+
+read -p "Nombre de la app: " NOMBRE
+read -p "URL: " URL
+
+PERFIL="$BASE/$NOMBRE"
+ICONO="$PERFIL/icon.png"
+DESKTOP="$APPS/$NOMBRE.desktop"
+
+mkdir -p "$PERFIL"
+
+DOMINIO=$(echo $URL | awk -F/ '{print $3}')
+
+echo "Descargando icono..."
+
+# intento 1 favicon real
+curl -s https://$DOMINIO/favicon.ico -o "$ICONO"
+
+# intento 2 duckduckgo
+if [ ! -s "$ICONO" ]; then
+curl -s https://icons.duckduckgo.com/ip3/$DOMINIO.ico -o "$ICONO"
+fi
+
+# intento 3 google favicon
+if [ ! -s "$ICONO" ]; then
+curl -s "https://www.google.com/s2/favicons?sz=128&domain=$DOMINIO" -o "$ICONO"
+fi
+
+# si no hay icono usar generico
+if [ ! -s "$ICONO" ]; then
+ICONO="web-browser"
+fi
+
+echo "Creando acceso..."
+
+cat <<EOF > "$DESKTOP"
+[Desktop Entry]
+Name=$NOMBRE
+Exec=$BROWSER --app=$URL --user-data-dir=$PERFIL
+Terminal=false
+Type=Application
+Icon=$ICONO
+Categories=Network;
+EOF
+
+chmod +x "$DESKTOP"
+
+echo "WebApp $NOMBRE creada"
+}
+
+listar_apps() {
+
+echo ""
+echo "WebApps instaladas:"
+echo ""
+
+ls "$BASE"
+echo ""
+}
+
+eliminar_app() {
+
+listar_apps
+read -p "Nombre de la app a eliminar: " APP
+
+rm -rf "$BASE/$APP"
+rm -f "$APPS/$APP.desktop"
+
+echo "WebApp eliminada"
+}
+
+menu() {
+
+while true; do
+
+echo ""
+echo "===== WEBAPP MANAGER ====="
+echo "1) Crear WebApp"
+echo "2) Listar WebApps"
+echo "3) Eliminar WebApp"
+echo "4) Salir"
+echo ""
+
+read -p "Selecciona opción: " OP
+
+case $OP in
+
+1)
+crear_app
+;;
+
+2)
+listar_apps
+;;
+
+3)
+eliminar_app
+;;
+
+4)
+exit
+;;
+
+*)
+echo "Opción inválida"
+;;
+
+esac
+
+done
+
+}
+
+menu
