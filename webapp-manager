@@ -1,0 +1,168 @@
+#!/bin/bash
+
+BASE="$HOME/.webapps"
+APPS="$HOME/.local/share/applications"
+BROWSER="brave-browser"
+
+mkdir -p "$BASE"
+
+descargar_icono() {
+
+DOMINIO=$1
+ICONO=$2
+
+echo "Buscando icono..."
+
+curl -L -s https://$DOMINIO/favicon.ico -o "$ICONO"
+
+if [ ! -s "$ICONO" ]; then
+curl -L -s https://icons.duckduckgo.com/ip3/$DOMINIO.ico -o "$ICONO"
+fi
+
+if [ ! -s "$ICONO" ]; then
+curl -L -s https://logo.clearbit.com/$DOMINIO -o "$ICONO"
+fi
+
+if [ ! -s "$ICONO" ]; then
+curl -L -s "https://www.google.com/s2/favicons?sz=128&domain=$DOMINIO" -o "$ICONO"
+fi
+
+}
+
+crear_webapp() {
+
+read -p "URL del sitio: " URL
+
+DOMINIO=$(echo $URL | awk -F/ '{print $3}')
+
+read -p "Nombre de la app [$DOMINIO]: " NOMBRE
+
+if [ -z "$NOMBRE" ]; then
+NOMBRE=$DOMINIO
+fi
+
+PERFIL="$BASE/$NOMBRE"
+ICONO="$PERFIL/icon.png"
+DESKTOP="$APPS/$NOMBRE.desktop"
+
+mkdir -p "$PERFIL"
+
+descargar_icono "$DOMINIO" "$ICONO"
+
+if [ ! -s "$ICONO" ]; then
+ICONO="web-browser"
+fi
+
+cat <<EOF > "$DESKTOP"
+[Desktop Entry]
+Name=$NOMBRE
+Exec=$BROWSER --app=$URL --user-data-dir=$PERFIL
+Terminal=false
+Type=Application
+Icon=$ICONO
+Categories=Network;
+EOF
+
+chmod +x "$DESKTOP"
+
+echo ""
+echo "WebApp creada:"
+echo "$NOMBRE"
+echo "Perfil: $PERFIL"
+
+}
+
+listar_webapps() {
+
+echo ""
+echo "WebApps instaladas:"
+echo "-------------------"
+
+ls "$BASE"
+
+echo ""
+}
+
+info_webapp() {
+
+listar_webapps
+
+read -p "Nombre de la app: " APP
+
+echo ""
+echo "Información:"
+echo ""
+
+echo "Perfil:"
+echo "$BASE/$APP"
+
+echo ""
+echo "Launcher:"
+echo "$APPS/$APP.desktop"
+
+}
+
+eliminar_webapp() {
+
+listar_webapps
+
+read -p "Nombre de la app a eliminar: " APP
+
+rm -rf "$BASE/$APP"
+rm -f "$APPS/$APP.desktop"
+
+echo "WebApp eliminada"
+
+}
+
+menu() {
+
+while true; do
+
+echo ""
+echo "============================"
+echo "     WEBAPP MANAGER"
+echo "============================"
+echo ""
+echo "1) Crear WebApp"
+echo "2) Listar WebApps"
+echo "3) Información WebApp"
+echo "4) Eliminar WebApp"
+echo "5) Salir"
+echo ""
+
+read -p "Selecciona opción: " OP
+
+case $OP in
+
+1)
+crear_webapp
+;;
+
+2)
+listar_webapps
+;;
+
+3)
+info_webapp
+;;
+
+4)
+eliminar_webapp
+;;
+
+5)
+exit
+;;
+
+*)
+echo "Opción inválida"
+;;
+
+esac
+
+done
+
+}
+
+menu

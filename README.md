@@ -15,7 +15,7 @@ Script para WebApps en Linux usando un navegador basado en Chromium. (Brave)
 Haz el archivo ejecutable:
 
 ```bash
-chmod +x ~/webapp
+chmod +x ~/webapp-manager
 ```
 
 Agrega el script al `PATH` (mueve o copia el archivo):
@@ -23,13 +23,13 @@ Agrega el script al `PATH` (mueve o copia el archivo):
 Mover:
 
 ```bash
-sudo mv ~/webapp /usr/local/bin/
+sudo mv ~/webapp-manager /usr/local/bin/
 ```
 
 Copiar:
 
 ```bash
-sudo cp ~/webapp /usr/local/bin/
+sudo cp ~/webapp-manager /usr/local/bin/
 ```
 
 ## Uso
