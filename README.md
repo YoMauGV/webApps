@@ -1,17 +1,37 @@
 # Script de Linux (Debian) para crear WebApps
 
-Este es un script para generar WebApps con navegadores basados en Chromium.
+Script para crear WebApps en Linux usando un navegador basado en Chromium.
 
-El Script crea una carpeta en la la carpeta del usuario actual "./webapps/" con el fin de tener todo organizado.
+## Que hace
 
-Hacer el archivo ejecutable.
+- Crea un perfil aislado en `~/.webapps/<nombre>`.
+- Genera un lanzador `.desktop` en `~/.local/share/applications/<nombre>.desktop`.
+- Ejecuta la app en modo `--app` con `brave-browser`.
 
-´´´bash
+## Instalacion
+
+Haz el archivo ejecutable:
+
+```bash
 chmod +x ~/crear-webapp
-´´´
+```
 
-Agregar al PATH
+Agrega el script al `PATH` (mueve o copia el archivo):
 
-´´´bash
+Mover:
+
+```bash
 sudo mv ~/crear-webapp /usr/local/bin/
-´´´
+```
+
+Copiar:
+
+```bash
+sudo cp ~/crear-webapp /usr/local/bin/
+```
+
+## Uso
+
+```bash
+crear-webapp netflix https://www.netflix.com
+```
