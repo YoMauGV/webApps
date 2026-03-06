@@ -1,0 +1,21 @@
+#!/bin/bash
+
+NOMBRE=$1
+URL=$2
+NAVEGADOR=brave-browser
+
+PERFIL=$HOME/.webapps/$NOMBRE
+DESKTOP=$HOME/.local/share/applications/$NOMBRE.desktop
+
+mkdir -p $PERFIL
+
+echo "[Desktop Entry]
+Name=$NOMBRE
+Exec=$NAVEGADOR --app=$URL --user-data-dir=$PERFIL
+Terminal=false
+Type=Application
+Categories=Network;" > $DESKTOP
+
+chmod +x $DESKTOP
+
+echo "WebApp $NOMBRE creada correctamente."
