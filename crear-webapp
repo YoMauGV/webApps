@@ -10,10 +10,15 @@ ICONO=$BASE/$NOMBRE.png
 DESKTOP=$HOME/.local/share/applications/$NOMBRE.desktop
 
 mkdir -p $PERFIL
+mkdir -p $BASE
 
 DOMINIO=$(echo $URL | awk -F/ '{print $3}')
 
-curl -s https://www.google.com/s2/favicons?sz=128&domain=$DOMINIO -o $ICONO
+curl -s https://logo.clearbit.com/$DOMINIO -o $ICONO
+
+if [ ! -s $ICONO ]; then
+    curl -s https://www.google.com/s2/favicons?sz=128&domain=$DOMINIO -o $ICONO
+fi
 
 echo "[Desktop Entry]
 Name=$NOMBRE
@@ -25,4 +30,4 @@ Categories=Network;" > $DESKTOP
 
 chmod +x $DESKTOP
 
-echo "WebApp $NOMBRE creada."
+echo "WebApp $NOMBRE instalada."
