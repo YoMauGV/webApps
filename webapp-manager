@@ -5,164 +5,166 @@ APPS="$HOME/.local/share/applications"
 BROWSER="brave-browser"
 
 mkdir -p "$BASE"
+mkdir -p "$APPS"
 
 descargar_icono() {
+    local DOMINIO=$1
+    local ICONO=$2
 
-DOMINIO=$1
-ICONO=$2
+    echo "Buscando icono para $DOMINIO..."
 
-echo "Buscando icono..."
+    curl -L -s "https://www.google.com/s2/favicons?sz=128&domain=$DOMINIO" -o "$ICONO"
 
-curl -L -s https://$DOMINIO/favicon.ico -o "$ICONO"
+    if [ ! -s "$ICONO" ]; then
+        curl -L -s "https://logo.clearbit.com/$DOMINIO" -o "$ICONO"
+    fi
 
-if [ ! -s "$ICONO" ]; then
-curl -L -s https://icons.duckduckgo.com/ip3/$DOMINIO.ico -o "$ICONO"
-fi
+    if [ ! -s "$ICONO" ]; then
+        curl -L -s "https://$DOMINIO/favicon.ico" -o "$ICONO"
+    fi
 
-if [ ! -s "$ICONO" ]; then
-curl -L -s https://logo.clearbit.com/$DOMINIO -o "$ICONO"
-fi
-
-if [ ! -s "$ICONO" ]; then
-curl -L -s "https://www.google.com/s2/favicons?sz=128&domain=$DOMINIO" -o "$ICONO"
-fi
-
+    if [ ! -s "$ICONO" ]; then
+        curl -L -s "https://icons.duckduckgo.com/ip3/$DOMINIO.ico" -o "$ICONO"
+    fi
 }
 
 crear_webapp() {
+    read -p "URL del sitio (ej. netflix.com): " URL
 
-read -p "URL del sitio: " URL
+    if [ -z "$URL" ]; then
+        echo "Error: La URL no puede estar vacía."
+        return
+    fi
 
-DOMINIO=$(echo $URL | awk -F/ '{print $3}')
+    if [[ ! "$URL" =~ ^https?:// ]]; then
+        URL="https://$URL"
+    fi
 
-read -p "Nombre de la app [$DOMINIO]: " NOMBRE
+    DOMINIO=$(echo "$URL" | sed -e 's|^[^/]*//||' -e 's|/.*$||')
 
-if [ -z "$NOMBRE" ]; then
-NOMBRE=$DOMINIO
-fi
+    read -p "Nombre de la app [$DOMINIO]: " NOMBRE
 
-PERFIL="$BASE/$NOMBRE"
-ICONO="$PERFIL/icon.png"
-DESKTOP="$APPS/$NOMBRE.desktop"
+    if [ -z "$NOMBRE" ]; then
+        NOMBRE=$DOMINIO
+    fi
 
-mkdir -p "$PERFIL"
+    CLASE=$(echo "$NOMBRE" | sed 's/[^a-zA-Z0-9]//g')
+    
+    PERFIL="$BASE/$CLASE"
+    ICONO="$PERFIL/icon.png"
+    DESKTOP="$APPS/$CLASE.desktop"
 
-descargar_icono "$DOMINIO" "$ICONO"
+    # SOLUCIÓN: Generamos la clase exacta que Brave le reportará a GNOME
+    CLASE_BRAVE="brave-${DOMINIO}__-Default"
 
-if [ ! -s "$ICONO" ]; then
-ICONO="web-browser"
-fi
+    mkdir -p "$PERFIL"
+    
+    touch "$PERFIL/First Run"
 
-cat <<EOF > "$DESKTOP"
+    descargar_icono "$DOMINIO" "$ICONO"
+
+    if [ ! -s "$ICONO" ]; then
+        ICONO="web-browser"
+    fi
+
+    # Quitamos --class del Exec y actualizamos StartupWMClass
+    cat <<EOF > "$DESKTOP"
 [Desktop Entry]
 Name=$NOMBRE
-Exec=$BROWSER --app=$URL --user-data-dir=$PERFIL
+Exec=$BROWSER --user-data-dir="$PERFIL" --no-first-run --no-default-browser-check --disable-fre --app=$URL
 Terminal=false
 Type=Application
 Icon=$ICONO
-Categories=Network;
+StartupWMClass=$CLASE_BRAVE
+Categories=Network;WebBrowser;
 EOF
 
-chmod +x "$DESKTOP"
+    chmod +x "$DESKTOP"
+    
+    if command -v update-desktop-database &> /dev/null; then
+        update-desktop-database "$APPS"
+    fi
 
-echo ""
-echo "WebApp creada:"
-echo "$NOMBRE"
-echo "Perfil: $PERFIL"
-
+    echo ""
+    echo "✅ WebApp creada:"
+    echo "Nombre: $NOMBRE"
+    echo "URL: $URL"
+    echo "Clase de ventana esperada: $CLASE_BRAVE"
 }
 
 listar_webapps() {
-
-echo ""
-echo "WebApps instaladas:"
-echo "-------------------"
-
-ls "$BASE"
-
-echo ""
+    echo ""
+    echo "WebApps instaladas:"
+    echo "-------------------"
+    if [ -z "$(ls -A "$BASE" 2>/dev/null)" ]; then
+        echo "No hay WebApps instaladas."
+    else
+        ls -1 "$BASE"
+    fi
+    echo ""
 }
 
 info_webapp() {
+    listar_webapps
+    read -p "Nombre de la app (carpeta): " APP
 
-listar_webapps
+    if [ ! -d "$BASE/$APP" ]; then
+        echo "Error: La WebApp '$APP' no existe."
+        return
+    fi
 
-read -p "Nombre de la app: " APP
-
-echo ""
-echo "Información:"
-echo ""
-
-echo "Perfil:"
-echo "$BASE/$APP"
-
-echo ""
-echo "Launcher:"
-echo "$APPS/$APP.desktop"
-
+    echo ""
+    echo "Información:"
+    echo "------------"
+    echo "Perfil:   $BASE/$APP"
+    echo "Launcher: $APPS/$APP.desktop"
+    echo ""
 }
 
 eliminar_webapp() {
+    listar_webapps
+    read -p "Nombre de la app a eliminar: " APP
 
-listar_webapps
+    if [ ! -d "$BASE/$APP" ]; then
+        echo "Error: La WebApp '$APP' no existe."
+        return
+    fi
 
-read -p "Nombre de la app a eliminar: " APP
+    rm -rf "$BASE/$APP"
+    rm -f "$APPS/$APP.desktop"
+    
+    if command -v update-desktop-database &> /dev/null; then
+        update-desktop-database "$APPS"
+    fi
 
-rm -rf "$BASE/$APP"
-rm -f "$APPS/$APP.desktop"
-
-echo "WebApp eliminada"
-
+    echo "🗑️ WebApp '$APP' eliminada."
 }
 
 menu() {
+    while true; do
+        echo ""
+        echo "============================"
+        echo "      WEBAPP MANAGER"
+        echo "============================"
+        echo ""
+        echo "1) Crear WebApp"
+        echo "2) Listar WebApps"
+        echo "3) Información WebApp"
+        echo "4) Eliminar WebApp"
+        echo "5) Salir"
+        echo ""
 
-while true; do
+        read -p "Selecciona opción: " OP
 
-echo ""
-echo "============================"
-echo "     WEBAPP MANAGER"
-echo "============================"
-echo ""
-echo "1) Crear WebApp"
-echo "2) Listar WebApps"
-echo "3) Información WebApp"
-echo "4) Eliminar WebApp"
-echo "5) Salir"
-echo ""
-
-read -p "Selecciona opción: " OP
-
-case $OP in
-
-1)
-crear_webapp
-;;
-
-2)
-listar_webapps
-;;
-
-3)
-info_webapp
-;;
-
-4)
-eliminar_webapp
-;;
-
-5)
-exit
-;;
-
-*)
-echo "Opción inválida"
-;;
-
-esac
-
-done
-
+        case $OP in
+            1) crear_webapp ;;
+            2) listar_webapps ;;
+            3) info_webapp ;;
+            4) eliminar_webapp ;;
+            5) exit 0 ;;
+            *) echo "⚠️ Opción inválida" ;;
+        esac
+    done
 }
 
 menu
