@@ -54,8 +54,8 @@ crear_webapp() {
     ICONO="$PERFIL/icon.png"
     DESKTOP="$APPS/$CLASE.desktop"
 
-    # SOLUCIÓN: Generamos la clase exacta que Brave le reportará a GNOME
-    CLASE_BRAVE="brave-${DOMINIO}__-Default"
+    # SOLUCIÓN: Agregamos el nombre de tu app como identificador único para que Brave no las agrupe
+    CLASE_BRAVE="brave-${DOMINIO}__-${CLASE}"
 
     mkdir -p "$PERFIL"
     
@@ -67,11 +67,11 @@ crear_webapp() {
         ICONO="web-browser"
     fi
 
-    # Quitamos --class del Exec y actualizamos StartupWMClass
+    # SOLUCIÓN: Inyectamos --profile-directory=$CLASE para forzar el aislamiento total
     cat <<EOF > "$DESKTOP"
 [Desktop Entry]
 Name=$NOMBRE
-Exec=$BROWSER --user-data-dir="$PERFIL" --no-first-run --no-default-browser-check --disable-fre --app=$URL
+Exec=$BROWSER --user-data-dir="$PERFIL" --profile-directory="$CLASE" --no-first-run --no-default-browser-check --disable-fre --app=$URL
 Terminal=false
 Type=Application
 Icon=$ICONO
@@ -89,7 +89,7 @@ EOF
     echo "✅ WebApp creada:"
     echo "Nombre: $NOMBRE"
     echo "URL: $URL"
-    echo "Clase de ventana esperada: $CLASE_BRAVE"
+    echo "Clase Única: $CLASE_BRAVE"
 }
 
 listar_webapps() {
