@@ -54,7 +54,6 @@ crear_webapp() {
     ICONO="$PERFIL/icon.png"
     DESKTOP="$APPS/$CLASE.desktop"
 
-    # SOLUCIÓN: Agregamos el nombre de tu app como identificador único para que Brave no las agrupe
     CLASE_BRAVE="brave-${DOMINIO}__-${CLASE}"
 
     mkdir -p "$PERFIL"
@@ -67,7 +66,6 @@ crear_webapp() {
         ICONO="web-browser"
     fi
 
-    # SOLUCIÓN: Inyectamos --profile-directory=$CLASE para forzar el aislamiento total
     cat <<EOF > "$DESKTOP"
 [Desktop Entry]
 Name=$NOMBRE
@@ -90,6 +88,17 @@ EOF
     echo "Nombre: $NOMBRE"
     echo "URL: $URL"
     echo "Clase Única: $CLASE_BRAVE"
+    echo ""
+
+    read -p "¿Deseas abrir la WebApp en 'Modo Navegador' para configurarla ahora? (S/n): " CONF_OPCIONAL
+    
+    if [[ "$CONF_OPCIONAL" =~ ^[Ss]$ ]] || [[ -z "$CONF_OPCIONAL" ]]; then
+        echo "⏳ Abriendo $NOMBRE silenciosamente en segundo plano..."
+        # SOLUCIÓN: Agregamos > /dev/null 2>&1 para tragar todos los mensajes de Brave
+        $BROWSER --user-data-dir="$PERFIL" --profile-directory="$CLASE" "$URL" > /dev/null 2>&1 &
+    else
+        echo "👍 Configuración omitida. Puedes usar tu WebApp desde el menú de aplicaciones."
+    fi
 }
 
 listar_webapps() {
@@ -121,6 +130,20 @@ info_webapp() {
     echo ""
 }
 
+# NUEVA FUNCIÓN: Permite abrir el perfil en modo navegador cuando el usuario lo necesite
+configurar_webapp() {
+    listar_webapps
+    read -p "Nombre de la app a configurar: " APP
+
+    if [ ! -d "$BASE/$APP" ]; then
+        echo "Error: La WebApp '$APP' no existe."
+        return
+    fi
+
+    echo "⏳ Abriendo '$APP' en Modo Navegador silenciosamente..."
+    $BROWSER --user-data-dir="$BASE/$APP" --profile-directory="$APP" > /dev/null 2>&1 &
+}
+
 eliminar_webapp() {
     listar_webapps
     read -p "Nombre de la app a eliminar: " APP
@@ -150,8 +173,9 @@ menu() {
         echo "1) Crear WebApp"
         echo "2) Listar WebApps"
         echo "3) Información WebApp"
-        echo "4) Eliminar WebApp"
-        echo "5) Salir"
+        echo "4) Configurar WebApp (Modo Navegador)"
+        echo "5) Eliminar WebApp"
+        echo "6) Salir"
         echo ""
 
         read -p "Selecciona opción: " OP
@@ -160,8 +184,9 @@ menu() {
             1) crear_webapp ;;
             2) listar_webapps ;;
             3) info_webapp ;;
-            4) eliminar_webapp ;;
-            5) exit 0 ;;
+            4) configurar_webapp ;;
+            5) eliminar_webapp ;;
+            6) exit 0 ;;
             *) echo "⚠️ Opción inválida" ;;
         esac
     done
