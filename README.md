@@ -163,6 +163,10 @@ Nota: `<nombre>` se normaliza para uso interno, eliminando espacios y caracteres
 
 - Edita la variable `BROWSER` en el script antes de la instalación
 
+## Cuando uses direcciones con /carpetas o slugs has lo siguiente: 
+
+Revisa la class que genera y la que manda en el dock y tiene que ser la misma para que funcione.
+
 ## Licencia
 
 Libre para usar y modificar.

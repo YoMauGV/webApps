@@ -42,6 +42,7 @@ crear_webapp() {
     fi
 
     # 2. SOLUCIÓN: Extraemos SOLO el dominio raíz (ej. www.izzigo.tv), ignorando las rutas (/webclient)
+    # Extraemos SOLO el dominio raíz para descargar el ícono (ej. izzigo.tv)
     DOMINIO=$(echo "$URL" | awk -F/ '{print $3}')
 
     read -p "Nombre de la app [$DOMINIO]: " NOMBRE
@@ -50,15 +51,15 @@ crear_webapp() {
         NOMBRE=$DOMINIO
     fi
 
-    # Limpiamos caracteres especiales para la clase
     CLASE=$(echo "$NOMBRE" | sed 's/[^a-zA-Z0-9]//g')
     
     PERFIL="$BASE/$CLASE"
     ICONO="$PERFIL/icon.png"
     DESKTOP="$APPS/$CLASE.desktop"
 
-    # Generamos la clase exacta que Brave le reportará a GNOME (solo con el dominio base)
-    CLASE_BRAVE="brave-${DOMINIO}__-${CLASE}"
+    # SOLUCIÓN: Generamos la clase transformando la URL tal como lo hace Brave internamente
+    URL_CLASE=$(echo "$URL" | sed -E 's~^https?://~~' | sed 's~/$~~' | tr '/' '_')
+    CLASE_BRAVE="brave-${URL_CLASE}__-${CLASE}"
 
     mkdir -p "$PERFIL"
     
