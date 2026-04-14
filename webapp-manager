@@ -4,6 +4,27 @@ BASE="$HOME/.webapps"
 APPS="$HOME/.local/share/applications"
 BROWSER="brave-browser"
 
+validar_dependencias() {
+    if ! command -v curl > /dev/null 2>&1; then
+        echo "Error: 'curl' no está instalado. Instálalo para poder descargar iconos."
+        exit 1
+    fi
+
+    if ! command -v "$BROWSER" > /dev/null 2>&1; then
+        echo "Error: El navegador '$BROWSER' no está disponible en PATH."
+        exit 1
+    fi
+}
+
+escape_desktop_campo() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+es_nombre_app_valido() {
+    local APP=$1
+    [[ -n "$APP" && "$APP" != "." && "$APP" != ".." && "$APP" != *"/"* && "$APP" != *".."* ]]
+}
+
 mkdir -p "$BASE"
 mkdir -p "$APPS"
 
@@ -29,7 +50,7 @@ descargar_icono() {
 }
 
 crear_webapp() {
-    read -p "URL del sitio (ej. netflix.com o izzigo.tv/webclient): " URL
+    read -r -p "URL del sitio (ej. netflix.com o izzigo.tv/webclient): " URL
 
     if [ -z "$URL" ]; then
         echo "Error: La URL no puede estar vacía."
@@ -41,17 +62,35 @@ crear_webapp() {
         URL="https://$URL"
     fi
 
-    # 2. SOLUCIÓN: Extraemos SOLO el dominio raíz (ej. www.izzigo.tv), ignorando las rutas (/webclient)
-    # Extraemos SOLO el dominio raíz para descargar el ícono (ej. izzigo.tv)
-    DOMINIO=$(echo "$URL" | awk -F/ '{print $3}')
+    if [[ "$URL" =~ [[:space:]] ]]; then
+        echo "Error: La URL no puede contener espacios."
+        return
+    fi
 
-    read -p "Nombre de la app [$DOMINIO]: " NOMBRE
+    # Validación básica: esquema + host (permite ruta/query/fragment).
+    if [[ ! "$URL" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?([/?#].*)?$ ]]; then
+        echo "Error: URL inválida. Usa un formato como 'https://dominio.com/ruta'."
+        return
+    fi
+
+    # Extraemos el host para descargar el ícono (sin ruta ni puerto).
+    HOST="${URL#*://}"
+    HOST="${HOST%%/*}"
+    DOMINIO="${HOST%%:*}"
+
+    read -r -p "Nombre de la app [$DOMINIO]: " NOMBRE
 
     if [ -z "$NOMBRE" ]; then
         NOMBRE=$DOMINIO
     fi
 
     CLASE=$(echo "$NOMBRE" | sed 's/[^a-zA-Z0-9]//g')
+    if [ -z "$CLASE" ]; then
+        CLASE=$(echo "$DOMINIO" | sed 's/[^a-zA-Z0-9]//g')
+    fi
+    if [ -z "$CLASE" ]; then
+        CLASE="WebApp$(date +%s)"
+    fi
     
     PERFIL="$BASE/$CLASE"
     ICONO="$PERFIL/icon.png"
@@ -72,15 +111,22 @@ crear_webapp() {
         ICONO="web-browser"
     fi
 
+    NOMBRE_DESKTOP=$(escape_desktop_campo "$NOMBRE")
+    PERFIL_DESKTOP=$(escape_desktop_campo "$PERFIL")
+    CLASE_DESKTOP=$(escape_desktop_campo "$CLASE")
+    URL_DESKTOP=$(escape_desktop_campo "$URL")
+    ICONO_DESKTOP=$(escape_desktop_campo "$ICONO")
+    CLASE_BRAVE_DESKTOP=$(escape_desktop_campo "$CLASE_BRAVE")
+
     # Creamos el archivo Desktop usando la URL completa, pero la clase limpia
     cat <<EOF > "$DESKTOP"
 [Desktop Entry]
-Name=$NOMBRE
-Exec=$BROWSER --user-data-dir="$PERFIL" --profile-directory="$CLASE" --no-first-run --no-default-browser-check --disable-fre --app="$URL"
+Name=$NOMBRE_DESKTOP
+Exec=$BROWSER --user-data-dir="$PERFIL_DESKTOP" --profile-directory="$CLASE_DESKTOP" --no-first-run --no-default-browser-check --disable-fre --app="$URL_DESKTOP"
 Terminal=false
 Type=Application
-Icon=$ICONO
-StartupWMClass=$CLASE_BRAVE
+Icon=$ICONO_DESKTOP
+StartupWMClass=$CLASE_BRAVE_DESKTOP
 Categories=Network;WebBrowser;
 EOF
 
@@ -98,7 +144,7 @@ EOF
     echo "Clase Única: $CLASE_BRAVE"
     echo ""
 
-    read -p "¿Deseas abrir la WebApp en 'Modo Navegador' para configurarla ahora? (S/n): " CONF_OPCIONAL
+    read -r -p "¿Deseas abrir la WebApp en 'Modo Navegador' para configurarla ahora? (S/n): " CONF_OPCIONAL
     
     if [[ "$CONF_OPCIONAL" =~ ^[Ss]$ ]] || [[ -z "$CONF_OPCIONAL" ]]; then
         echo "⏳ Abriendo $NOMBRE silenciosamente en segundo plano..."
@@ -122,7 +168,12 @@ listar_webapps() {
 
 info_webapp() {
     listar_webapps
-    read -p "Nombre de la app (carpeta): " APP
+    read -r -p "Nombre de la app (carpeta): " APP
+
+    if ! es_nombre_app_valido "$APP"; then
+        echo "Error: Nombre de app inválido."
+        return
+    fi
 
     if [ ! -d "$BASE/$APP" ]; then
         echo "Error: La WebApp '$APP' no existe."
@@ -139,7 +190,12 @@ info_webapp() {
 
 configurar_webapp() {
     listar_webapps
-    read -p "Nombre de la app a configurar: " APP
+    read -r -p "Nombre de la app a configurar: " APP
+
+    if ! es_nombre_app_valido "$APP"; then
+        echo "Error: Nombre de app inválido."
+        return
+    fi
 
     if [ ! -d "$BASE/$APP" ]; then
         echo "Error: La WebApp '$APP' no existe."
@@ -152,7 +208,12 @@ configurar_webapp() {
 
 eliminar_webapp() {
     listar_webapps
-    read -p "Nombre de la app a eliminar: " APP
+    read -r -p "Nombre de la app a eliminar: " APP
+
+    if ! es_nombre_app_valido "$APP"; then
+        echo "Error: Nombre de app inválido."
+        return
+    fi
 
     if [ ! -d "$BASE/$APP" ]; then
         echo "Error: La WebApp '$APP' no existe."
@@ -173,7 +234,7 @@ menu() {
     while true; do
         echo ""
         echo "============================"
-        echo "      WEBAPP MANAGER"
+        echo "      WEBAPP MANAGER v1.00  "
         echo "============================"
         echo ""
         echo "1) Crear WebApp"
@@ -184,7 +245,7 @@ menu() {
         echo "6) Salir"
         echo ""
 
-        read -p "Selecciona opción: " OP
+        read -r -p "Selecciona opción: " OP
 
         case $OP in
             1) crear_webapp ;;
@@ -198,4 +259,5 @@ menu() {
     done
 }
 
+validar_dependencias
 menu

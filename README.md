@@ -2,6 +2,10 @@
 
 Gestor de aplicaciones web para Linux usando navegador basado en Chromium (Brave Browser).
 
+## Versión
+
+Versión 1.0
+
 ## Descripción
 
 WebApp Manager es un script bash que permite convertir sitios web en aplicaciones independientes en tu sistema Linux. Cada webapp funciona con su propio perfil aislado y aparece como una aplicación nativa en tu lanzador de aplicaciones.
@@ -15,13 +19,15 @@ WebApp Manager es un script bash que permite convertir sitios web en aplicacione
 - 🔄 **Actualización automática**: Actualiza la base de datos de escritorio después de crear/eliminar apps
 - 🎯 **Modo aplicación**: Ejecuta sitios en modo `--app` sin la interfaz completa del navegador
 - 🔗 **URL flexible**: Si escribes `netflix.com`, el script agrega `https://` automáticamente
+- 🛡️ **Validaciones de seguridad**: Valida URL de entrada y nombres de app para evitar rutas peligrosas
 
 ## Funcionalidades
 
 1. **Crear WebApp**: Convierte cualquier sitio web en una aplicación independiente
 2. **Listar WebApps**: Muestra todas las webapps instaladas
 3. **Información WebApp**: Muestra detalles de una webapp específica (perfil y lanzador)
-4. **Eliminar WebApp**: Elimina completamente una webapp del sistema
+4. **Configurar WebApp**: Abre una webapp existente en modo navegador para ajustes iniciales
+5. **Eliminar WebApp**: Elimina completamente una webapp del sistema
 
 ## Requisitos
 
@@ -75,8 +81,9 @@ Se mostrará un menú interactivo con las siguientes opciones:
 1) Crear WebApp
 2) Listar WebApps
 3) Información WebApp
-4) Eliminar WebApp
-5) Salir
+4) Configurar WebApp (Modo Navegador)
+5) Eliminar WebApp
+6) Salir
 ```
 
 ### Crear una webapp
@@ -97,9 +104,13 @@ Selecciona la opción **3** e ingresa el nombre de la webapp para ver:
 - Ubicación del perfil
 - Ubicación del lanzador
 
+### Configurar una webapp
+
+Selecciona la opción **4** e ingresa el nombre de la webapp para abrirla en modo navegador y terminar su configuración inicial (por ejemplo, login, permisos o preferencias del sitio).
+
 ### Eliminar una webapp
 
-Selecciona la opción **4** e ingresa el nombre de la webapp a eliminar. Esto eliminará:
+Selecciona la opción **5** e ingresa el nombre de la webapp a eliminar. Esto eliminará:
 
 - El perfil completo (datos, cache, cookies, etc.)
 - El archivo lanzador `.desktop`
@@ -163,9 +174,9 @@ Nota: `<nombre>` se normaliza para uso interno, eliminando espacios y caracteres
 
 - Edita la variable `BROWSER` en el script antes de la instalación
 
-## Cuando uses direcciones con /carpetas o slugs has lo siguiente: 
+## Cuando uses direcciones con /carpetas o slugs, haz lo siguiente
 
-Revisa la class que genera y la que manda en el dock y tiene que ser la misma para que funcione.
+Para que el ícono y el agrupado de ventanas funcionen bien en el dock, `StartupWMClass` debe coincidir con la clase real de la ventana. El script ya la genera automáticamente a partir de la URL y el nombre interno.
 
 ## Licencia
 
